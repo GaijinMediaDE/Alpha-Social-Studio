@@ -46,15 +46,15 @@ def call(method, path, params):
         raise RuntimeError(message)
 
 
-def wait_ready(container_id):
+def wait_ready(container_id, tries=12, delay=5):
     """Wartet, bis Instagram das Medium verarbeitet hat."""
-    for _ in range(12):
+    for _ in range(tries):
         status = call("GET", container_id, {"fields": "status_code"}).get("status_code")
         if status == "FINISHED":
             return
         if status in ("ERROR", "EXPIRED"):
             raise RuntimeError(f"Instagram meldet den Status {status} für das Medium.")
-        time.sleep(5)
+        time.sleep(delay)
     raise RuntimeError("Instagram hat das Medium nicht rechtzeitig verarbeitet.")
 
 
@@ -62,6 +62,16 @@ def publish(job):
     account = job["igUserID"]
     caption = job.get("caption", "")
     urls = [f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/{path}" for path in job["images"]]
+
+    if job.get("kind") == "reel":
+        container = call("POST", f"{account}/media", {
+            "media_type": "REELS",
+            "video_url": urls[0],
+            "caption": caption,
+            "share_to_feed": "true",
+        })["id"]
+        wait_ready(container, tries=60, delay=10)
+        return call("POST", f"{account}/media_publish", {"creation_id": container})["id"]
 
     if len(urls) == 1:
         container = call("POST", f"{account}/media", {"image_url": urls[0], "caption": caption})["id"]

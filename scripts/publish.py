@@ -58,29 +58,66 @@ def wait_ready(container_id, tries=12, delay=5):
     raise RuntimeError("Instagram hat das Medium nicht rechtzeitig verarbeitet.")
 
 
-def publish(job):
+def tags_for(job, image_index, with_position=True):
+    """Markierte Personen für ein Foto als JSON-Text (Instagram `user_tags`)."""
+    result = []
+    for tag in job.get("userTags", []):
+        if tag.get("image", 0) != image_index or not tag.get("username"):
+            continue
+        entry = {"username": tag["username"]}
+        if with_position:
+            entry["x"] = float(tag.get("x", 0.5))
+            entry["y"] = float(tag.get("y", 0.9))
+        result.append(entry)
+    return json.dumps(result[:20]) if result else None
+
+
+def extras(job, use_tags):
+    """Ort und Collab-Konten, wenn vorhanden."""
+    params = {}
+    if use_tags and job.get("locationID"):
+        params["location_id"] = job["locationID"]
+    if use_tags and job.get("collaborators"):
+        params["collaborators"] = json.dumps(job["collaborators"][:3])
+    return params
+
+
+def publish(job, use_tags=True):
     account = job["igUserID"]
     caption = job.get("caption", "")
     urls = [f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/{path}" for path in job["images"]]
 
     if job.get("kind") == "reel":
-        container = call("POST", f"{account}/media", {
+        params = {
             "media_type": "REELS",
             "video_url": urls[0],
             "caption": caption,
             "share_to_feed": "true",
-        })["id"]
+            **extras(job, use_tags),
+        }
+        tags = tags_for(job, 0, with_position=False) if use_tags else None
+        if tags:
+            params["user_tags"] = tags
+        container = call("POST", f"{account}/media", params)["id"]
         wait_ready(container, tries=60, delay=10)
         return call("POST", f"{account}/media_publish", {"creation_id": container})["id"]
 
     if len(urls) == 1:
-        container = call("POST", f"{account}/media", {"image_url": urls[0], "caption": caption})["id"]
+        params = {"image_url": urls[0], "caption": caption, **extras(job, use_tags)}
+        tags = tags_for(job, 0) if use_tags else None
+        if tags:
+            params["user_tags"] = tags
+        container = call("POST", f"{account}/media", params)["id"]
         wait_ready(container)
         return call("POST", f"{account}/media_publish", {"creation_id": container})["id"]
 
     children = []
-    for url in urls:
-        child = call("POST", f"{account}/media", {"image_url": url, "is_carousel_item": "true"})["id"]
+    for index, url in enumerate(urls):
+        params = {"image_url": url, "is_carousel_item": "true"}
+        tags = tags_for(job, index) if use_tags else None
+        if tags:
+            params["user_tags"] = tags
+        child = call("POST", f"{account}/media", params)["id"]
         wait_ready(child)
         children.append(child)
 
@@ -88,9 +125,14 @@ def publish(job):
         "media_type": "CAROUSEL",
         "children": ",".join(children),
         "caption": caption,
+        **extras(job, use_tags),
     })["id"]
     wait_ready(parent)
     return call("POST", f"{account}/media_publish", {"creation_id": parent})["id"]
+
+
+def has_tags(job):
+    return bool(job.get("userTags") or job.get("locationID") or job.get("collaborators"))
 
 
 def parse_time(text):
@@ -114,7 +156,16 @@ def main():
 
         print(f"Veröffentliche {path.name} …")
         try:
-            media_id = publish(job)
+            try:
+                media_id = publish(job)
+            except Exception as error:  # noqa: BLE001
+                # Lehnt Instagram Ort oder Markierungen ab (z. B. privates Konto), lieber ohne sie
+                # veröffentlichen als gar nicht. Der Hinweis landet im Auftrag.
+                if not has_tags(job):
+                    raise
+                print(f"  Mit Ort/Markierungen fehlgeschlagen ({error}), versuche ohne …")
+                media_id = publish(job, use_tags=False)
+                job["warning"] = f"Ohne Ort und Markierungen veröffentlicht: {str(error)[:300]}"
             job["status"] = "published"
             job["mediaID"] = media_id
             job["publishedAt"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")

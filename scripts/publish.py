@@ -87,6 +87,17 @@ def publish(job, use_tags=True):
     caption = job.get("caption", "")
     urls = [f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/{path}" for path in job["images"]]
 
+    if job.get("kind") == "story":
+        # Stories: ein Foto oder Video, ohne Text und Aufkleber (Instagram erlaubt sie nicht per Schnittstelle).
+        is_video = bool(job.get("isVideo"))
+        params = {"media_type": "STORIES", ("video_url" if is_video else "image_url"): urls[0]}
+        container = call("POST", f"{account}/media", params)["id"]
+        if is_video:
+            wait_ready(container, tries=60, delay=10)
+        else:
+            wait_ready(container)
+        return call("POST", f"{account}/media_publish", {"creation_id": container})["id"]
+
     if job.get("kind") == "reel":
         params = {
             "media_type": "REELS",

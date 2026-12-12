@@ -1,13 +1,15 @@
 {
-  "caption" : "",
-  "id" : "20261212-120321-7513a1",
-  "igUserID" : "17841463612463187",
-  "images" : [
-    "media\/20261212-120321-7513a1-1.jpg"
+  "caption": "",
+  "id": "20261212-120321-7513a1",
+  "igUserID": "17841463612463187",
+  "images": [
+    "media/20261212-120321-7513a1-1.jpg"
   ],
-  "isVideo" : false,
-  "kind" : "story",
-  "publishAt" : "2026-12-12T13:00:00Z",
-  "status" : "pending",
-  "title" : "Neue Story-Serie"
+  "isVideo": false,
+  "kind": "story",
+  "publishAt": "2026-12-12T13:00:00Z",
+  "status": "pending",
+  "title": "Neue Story-Serie",
+  "attempts": 1,
+  "error": "Any of the pages_read_engagement, pages_manage_metadata,\n        pages_read_user_content, pages_manage_ads, pages_show_list or\n        pages_messaging permission(s) must be granted before impersonating a\n        user's page."
 }

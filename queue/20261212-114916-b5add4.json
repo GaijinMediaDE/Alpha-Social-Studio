@@ -8,8 +8,8 @@
   "isVideo": false,
   "kind": "story",
   "publishAt": "2026-12-12T12:00:00Z",
-  "status": "pending",
+  "status": "failed",
   "title": "Neue Story-Serie",
-  "attempts": 2,
+  "attempts": 3,
   "error": "Any of the pages_read_engagement, pages_manage_metadata,\n        pages_read_user_content, pages_manage_ads, pages_show_list or\n        pages_messaging permission(s) must be granted before impersonating a\n        user's page."
 }

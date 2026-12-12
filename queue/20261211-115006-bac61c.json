@@ -1,13 +1,15 @@
 {
-  "caption" : "",
-  "id" : "20261211-115006-bac61c",
-  "igUserID" : "17841463612463187",
-  "images" : [
-    "media\/20261211-115006-bac61c-1.jpg"
+  "caption": "",
+  "id": "20261211-115006-bac61c",
+  "igUserID": "17841463612463187",
+  "images": [
+    "media/20261211-115006-bac61c-1.jpg"
   ],
-  "isVideo" : false,
-  "kind" : "story",
-  "publishAt" : "2026-12-12T11:00:00Z",
-  "status" : "pending",
-  "title" : "Nachbrenner Treffen"
+  "isVideo": false,
+  "kind": "story",
+  "publishAt": "2026-12-12T11:00:00Z",
+  "status": "pending",
+  "title": "Nachbrenner Treffen",
+  "attempts": 1,
+  "error": "Any of the pages_read_engagement, pages_manage_metadata,\n        pages_read_user_content, pages_manage_ads, pages_show_list or\n        pages_messaging permission(s) must be granted before impersonating a\n        user's page."
 }

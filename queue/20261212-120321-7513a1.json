@@ -8,6 +8,8 @@
   "isVideo": false,
   "kind": "story",
   "publishAt": "2026-12-12T13:00:00Z",
-  "status": "pending",
-  "title": "Neue Story-Serie"
+  "status": "published",
+  "title": "Neue Story-Serie",
+  "mediaID": "17893412913687714",
+  "publishedAt": "2026-12-12T13:19:40Z"
 }

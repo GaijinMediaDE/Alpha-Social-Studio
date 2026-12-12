@@ -9,5 +9,7 @@
   "kind": "story",
   "publishAt": "2026-12-12T11:00:00Z",
   "status": "pending",
-  "title": "Nachbrenner Treffen"
+  "title": "Nachbrenner Treffen",
+  "attempts": 1,
+  "error": "The requested resource does not exist"
 }

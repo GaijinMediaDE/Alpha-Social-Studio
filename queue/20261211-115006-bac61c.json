@@ -8,8 +8,9 @@
   "isVideo": false,
   "kind": "story",
   "publishAt": "2026-12-12T11:00:00Z",
-  "status": "pending",
+  "status": "published",
   "title": "Nachbrenner Treffen",
   "attempts": 1,
-  "error": "The requested resource does not exist"
+  "mediaID": "17876205750694894",
+  "publishedAt": "2026-12-12T13:22:48Z"
 }

@@ -1,13 +1,15 @@
 {
-  "caption" : "",
-  "id" : "20261211-115017-a46173",
-  "igUserID" : "17841463612463187",
-  "images" : [
-    "media\/20261211-115017-a46173-1.jpg"
+  "caption": "",
+  "id": "20261211-115017-a46173",
+  "igUserID": "17841463612463187",
+  "images": [
+    "media/20261211-115017-a46173-1.jpg"
   ],
-  "isVideo" : false,
-  "kind" : "story",
-  "publishAt" : "2026-12-15T11:00:00Z",
-  "status" : "pending",
-  "title" : "Nachbrenner Treffen"
+  "isVideo": false,
+  "kind": "story",
+  "publishAt": "2026-12-15T11:00:00Z",
+  "status": "published",
+  "title": "Nachbrenner Treffen",
+  "mediaID": "18180412009456392",
+  "publishedAt": "2026-12-15T11:57:02Z"
 }

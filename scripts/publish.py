@@ -146,6 +146,29 @@ def has_tags(job):
     return bool(job.get("userTags") or job.get("locationID") or job.get("collaborators"))
 
 
+def fallback_steps(job):
+    """Abgespeckte Fassungen des Auftrags, von „fast alles“ bis „nichts“."""
+    def variant(**keep):
+        copy = dict(job)
+        for key in ("userTags", "locationID", "collaborators"):
+            if not keep.get(key):
+                copy.pop(key, None)
+        return copy
+
+    steps = []
+    has = lambda key: bool(job.get(key))
+    if has("collaborators"):
+        steps.append((variant(userTags=True, locationID=True), "Ohne Collab-Einladung"))
+    if has("userTags"):
+        steps.append((variant(locationID=True, collaborators=True), "Ohne Markierungen"))
+    if has("userTags") and has("collaborators"):
+        steps.append((variant(locationID=True), "Nur mit Ort"))
+    if has("locationID"):
+        steps.append((variant(userTags=True, collaborators=True), "Ohne Ort"))
+    steps.append((variant(), "Ohne Ort und Markierungen"))
+    return steps
+
+
 def parse_time(text):
     return datetime.fromisoformat(text.replace("Z", "+00:00"))
 
@@ -170,13 +193,23 @@ def main():
             try:
                 media_id = publish(job)
             except Exception as error:  # noqa: BLE001
-                # Lehnt Instagram Ort oder Markierungen ab (z. B. privates Konto), lieber ohne sie
-                # veröffentlichen als gar nicht. Der Hinweis landet im Auftrag.
+                # Lehnt Instagram Ort, Markierungen oder Collab ab (z. B. „Invalid user id“), wird Schritt für
+                # Schritt weniger mitgeschickt: lieber mit dem Teil veröffentlichen, der geht, als gar nicht.
                 if not has_tags(job):
                     raise
-                print(f"  Mit Ort/Markierungen fehlgeschlagen ({error}), versuche ohne …")
-                media_id = publish(job, use_tags=False)
-                job["warning"] = f"Ohne Ort und Markierungen veröffentlicht: {str(error)[:300]}"
+                first_error = str(error)
+                print(f"  Mit allen Angaben fehlgeschlagen ({first_error}), versuche es abgespeckt …")
+                media_id = None
+                for dropped, label in fallback_steps(job):
+                    try:
+                        media_id = publish(dropped)
+                        job["warning"] = f"{label} veröffentlicht. Instagram meldete: {first_error[:300]}"
+                        print(f"  geklappt: {label}")
+                        break
+                    except Exception as inner:  # noqa: BLE001
+                        print(f"  {label}: {inner}")
+                if media_id is None:
+                    raise
             job["status"] = "published"
             job["mediaID"] = media_id
             job["publishedAt"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")

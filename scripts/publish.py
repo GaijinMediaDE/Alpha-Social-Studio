@@ -58,6 +58,10 @@ def wait_ready(container_id, tries=12, delay=5):
     raise RuntimeError("Instagram hat das Medium nicht rechtzeitig verarbeitet.")
 
 
+def media_url(path):
+    return f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/{path}"
+
+
 def tags_for(job, image_index, with_position=True):
     """Markierte Personen für ein Foto als JSON-Text (Instagram `user_tags`)."""
     result = []
@@ -85,7 +89,7 @@ def extras(job, use_tags):
 def publish(job, use_tags=True):
     account = job["igUserID"]
     caption = job.get("caption", "")
-    urls = [f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/{path}" for path in job["images"]]
+    urls = [media_url(path) for path in job["images"]]
 
     if job.get("kind") == "story":
         # Stories: ein Foto oder Video, ohne Text und Aufkleber (Instagram erlaubt sie nicht per Schnittstelle).
@@ -142,6 +146,74 @@ def publish(job, use_tags=True):
     return call("POST", f"{account}/media_publish", {"creation_id": parent})["id"]
 
 
+def probe(job, extra):
+    """Legt testweise ein Medium an (wird nie veröffentlicht). Gibt die Fehlermeldung zurück oder None."""
+    url = media_url(job["images"][0])
+    if job.get("kind") == "reel":
+        params = {"media_type": "REELS", "video_url": url, **extra}
+    else:
+        params = {"image_url": url, **extra}
+    try:
+        call("POST", f"{job['igUserID']}/media", params)
+        return None
+    except Exception as error:  # noqa: BLE001
+        return str(error)
+
+
+def find_rejected(job):
+    """Prüft jedes markierte Konto und jede Collab-Einladung einzeln.
+
+    Gibt (abgelehnte Markierungen, abgelehnte Collab-Konten) zurück.
+    """
+    # Klappt schon der Versuch ohne jedes Konto nicht, liegt das Problem woanders.
+    if job.get("kind") == "story" or probe(job, {}) is not None:
+        return [], []
+
+    def rejected(extra):
+        error = probe(job, extra)
+        if error is None:
+            return False
+        if "limit" in error.lower():
+            raise RuntimeError(error)
+        time.sleep(2)  # zweiter Versuch, damit ein kurzer Aussetzer niemanden aussortiert
+        return probe(job, extra) is not None
+
+    bad_tags, bad_collaborators = [], []
+    reel = job.get("kind") == "reel"
+    names = dict.fromkeys(t["username"] for t in job.get("userTags", []) if t.get("username"))
+    try:
+        for name in names:
+            tag = {"username": name} if reel else {"username": name, "x": 0.5, "y": 0.5}
+            if rejected({"user_tags": json.dumps([tag])}):
+                bad_tags.append(name)
+                print(f"  @{name} lässt sich nicht markieren.")
+        for name in job.get("collaborators", [])[:3]:
+            if rejected({"collaborators": json.dumps([name])}):
+                bad_collaborators.append(name)
+                print(f"  @{name} lässt sich nicht als Collab einladen.")
+    except RuntimeError as error:
+        print(f"  Prüfung abgebrochen: {error}")
+    return bad_tags, bad_collaborators
+
+
+def without(job, bad_tags, bad_collaborators):
+    """Der Auftrag ohne die abgelehnten Konten."""
+    copy = dict(job)
+    copy["userTags"] = [t for t in job.get("userTags", []) if t.get("username") not in bad_tags]
+    copy["collaborators"] = [n for n in job.get("collaborators", []) if n not in bad_collaborators]
+    return copy
+
+
+def rejection_text(bad_tags, bad_collaborators):
+    parts = []
+    if bad_tags:
+        parts.append("Nicht markiert: " + ", ".join("@" + n for n in bad_tags) + ".")
+    if bad_collaborators:
+        parts.append("Nicht als Collab eingeladen: " + ", ".join("@" + n for n in bad_collaborators) + ".")
+    parts.append("Instagram hat diese Konten abgelehnt (privat, umbenannt, falsch geschrieben oder Markieren nicht erlaubt).")
+    return " ".join(parts)
+
+
 def has_tags(job):
     return bool(job.get("userTags") or job.get("locationID") or job.get("collaborators"))
 
@@ -169,6 +241,45 @@ def fallback_steps(job):
     return steps
 
 
+def publish_with_fallback(job):
+    """Veröffentlicht den Beitrag; lehnt Instagram etwas ab, wird nur so viel weggelassen wie nötig."""
+    try:
+        return publish(job)
+    except Exception as error:  # noqa: BLE001
+        if not has_tags(job):
+            raise
+        first_error = str(error)
+
+    print(f"  Mit allen Angaben fehlgeschlagen ({first_error}), prüfe die Konten einzeln …")
+    notes = ""
+    reduced = job
+    bad_tags, bad_collaborators = find_rejected(job)
+    if bad_tags or bad_collaborators:
+        reduced = without(job, bad_tags, bad_collaborators)
+        notes = rejection_text(bad_tags, bad_collaborators)
+        job["rejectedUsers"] = list(dict.fromkeys(bad_tags + bad_collaborators))
+        try:
+            media_id = publish(reduced)
+            job["warning"] = notes
+            return media_id
+        except Exception as error:  # noqa: BLE001
+            print(f"  Ohne diese Konten: {error}")
+
+    # Liegt es nicht (nur) an einzelnen Konten, wird Schritt für Schritt weniger mitgeschickt:
+    # lieber mit dem Teil veröffentlichen, der geht, als gar nicht.
+    last_error = None
+    for dropped, label in fallback_steps(reduced):
+        try:
+            media_id = publish(dropped)
+            job["warning"] = f"{label} veröffentlicht. Instagram meldete: {first_error[:300]} {notes}".strip()
+            print(f"  geklappt: {label}")
+            return media_id
+        except Exception as error:  # noqa: BLE001
+            last_error = error
+            print(f"  {label}: {error}")
+    raise last_error or RuntimeError(first_error)
+
+
 def parse_time(text):
     return datetime.fromisoformat(text.replace("Z", "+00:00"))
 
@@ -190,26 +301,7 @@ def main():
 
         print(f"Veröffentliche {path.name} …")
         try:
-            try:
-                media_id = publish(job)
-            except Exception as error:  # noqa: BLE001
-                # Lehnt Instagram Ort, Markierungen oder Collab ab (z. B. „Invalid user id“), wird Schritt für
-                # Schritt weniger mitgeschickt: lieber mit dem Teil veröffentlichen, der geht, als gar nicht.
-                if not has_tags(job):
-                    raise
-                first_error = str(error)
-                print(f"  Mit allen Angaben fehlgeschlagen ({first_error}), versuche es abgespeckt …")
-                media_id = None
-                for dropped, label in fallback_steps(job):
-                    try:
-                        media_id = publish(dropped)
-                        job["warning"] = f"{label} veröffentlicht. Instagram meldete: {first_error[:300]}"
-                        print(f"  geklappt: {label}")
-                        break
-                    except Exception as inner:  # noqa: BLE001
-                        print(f"  {label}: {inner}")
-                if media_id is None:
-                    raise
+            media_id = publish_with_fallback(job)
             job["status"] = "published"
             job["mediaID"] = media_id
             job["publishedAt"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")

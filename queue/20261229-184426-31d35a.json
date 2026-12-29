@@ -1,39 +1,41 @@
 {
-  "caption" : "Psst … wer guckt denn da? 👀💚\n\nSpotdeck kommt für Android! ✈️\nLogbuch, Flughafenwetter und mehr, bald auch in deiner Hosentasche. Gerade startet die Testphase mit Version 0.1.\n\nDu spottest mit einem Android-Handy? Dann suche ich genau dich! Alle Tester bekommen die Vollversion kostenlos.\n\n👉 Schreib „Android“ in die Kommentare, ich melde mich bei dir.\n\n#spotdeck #planespotting #planespotter #aviation #avgeek #aviationphotography #flugzeugfotografie #android #sneakpeek\n\n#spotdeck #planespotting #aviationphotography #android #sneakpeek",
-  "id" : "20261229-184426-31d35a",
-  "igUserID" : "17841464400537321",
-  "images" : [
-    "media\/20261229-184426-31d35a-1.jpg",
-    "media\/20261229-184426-31d35a-2.jpg"
+  "caption": "Psst … wer guckt denn da? 👀💚\n\nSpotdeck kommt für Android! ✈️\nLogbuch, Flughafenwetter und mehr, bald auch in deiner Hosentasche. Gerade startet die Testphase mit Version 0.1.\n\nDu spottest mit einem Android-Handy? Dann suche ich genau dich! Alle Tester bekommen die Vollversion kostenlos.\n\n👉 Schreib „Android“ in die Kommentare, ich melde mich bei dir.\n\n#spotdeck #planespotting #planespotter #aviation #avgeek #aviationphotography #flugzeugfotografie #android #sneakpeek\n\n#spotdeck #planespotting #aviationphotography #android #sneakpeek",
+  "id": "20261229-184426-31d35a",
+  "igUserID": "17841464400537321",
+  "images": [
+    "media/20261229-184426-31d35a-1.jpg",
+    "media/20261229-184426-31d35a-2.jpg"
   ],
-  "locationID" : "151394314899179",
-  "publishAt" : "2026-12-29T17:44:30Z",
-  "status" : "pending",
-  "title" : "Psst … wer guckt denn da? 👀💚",
-  "userTags" : [
+  "locationID": "151394314899179",
+  "publishAt": "2026-12-29T17:44:30Z",
+  "status": "published",
+  "title": "Psst … wer guckt denn da? 👀💚",
+  "userTags": [
     {
-      "image" : 0,
-      "username" : "reneaviation",
-      "x" : 0.16666666666666666,
-      "y" : 0.92000000000000004
+      "image": 0,
+      "username": "reneaviation",
+      "x": 0.16666666666666666,
+      "y": 0.92
     },
     {
-      "image" : 0,
-      "username" : "eddpspotter",
-      "x" : 0.5,
-      "y" : 0.92000000000000004
+      "image": 0,
+      "username": "eddpspotter",
+      "x": 0.5,
+      "y": 0.92
     },
     {
-      "image" : 0,
-      "username" : "plane.rock",
-      "x" : 0.83333333333333337,
-      "y" : 0.92000000000000004
+      "image": 0,
+      "username": "plane.rock",
+      "x": 0.8333333333333334,
+      "y": 0.92
     },
     {
-      "image" : 0,
-      "username" : "aviation.dus.eddl",
-      "x" : 0.16666666666666666,
-      "y" : 0.84000000000000008
+      "image": 0,
+      "username": "aviation.dus.eddl",
+      "x": 0.16666666666666666,
+      "y": 0.8400000000000001
     }
-  ]
+  ],
+  "mediaID": "18117984626227971",
+  "publishedAt": "2026-12-29T17:44:43Z"
 }

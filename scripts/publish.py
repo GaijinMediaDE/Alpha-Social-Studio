@@ -92,9 +92,12 @@ def publish(job, use_tags=True):
     urls = [media_url(path) for path in job["images"]]
 
     if job.get("kind") == "story":
-        # Stories: ein Foto oder Video, ohne Text und Aufkleber (Instagram erlaubt sie nicht per Schnittstelle).
+        # Stories: ein Foto oder Video, ohne Text und Aufkleber. Erwähnungen gehen, ohne Position.
         is_video = bool(job.get("isVideo"))
         params = {"media_type": "STORIES", ("video_url" if is_video else "image_url"): urls[0]}
+        mentions = tags_for(job, 0, with_position=False)
+        if mentions:
+            params["user_tags"] = mentions
         container = call("POST", f"{account}/media", params)["id"]
         if is_video:
             wait_ready(container, tries=60, delay=10)

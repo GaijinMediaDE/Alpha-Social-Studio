@@ -1,0 +1,72 @@
+name: Takt (alle 5 Minuten)
+
+# Ersatz für den unzuverlässigen Zeitplan von GitHub:
+# Die Umgebung "takt" hat eine Wartezeit von 5 Minuten. Danach prüft der Lauf die Warteschlange,
+# startet bei Bedarf die Veröffentlichung und dann sich selbst neu.
+# Reißt die Kette, setzt der Zeitplan oder ein neuer Auftrag sie wieder in Gang.
+# Ausschalten: unter "Actions" diesen Workflow deaktivieren.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - "queue/**"
+      - ".github/workflows/takt.yml"
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: takt
+  cancel-in-progress: false
+
+jobs:
+  takt:
+    runs-on: ubuntu-latest
+    environment: takt
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Bei fälligen Beiträgen veröffentlichen
+        run: |
+          if python3 - <<'PY'
+          import glob, json, sys
+          from datetime import datetime, timedelta, timezone
+
+          limit = datetime.now(timezone.utc) + timedelta(minutes=6)
+          for name in glob.glob("queue/*.json"):
+              try:
+                  with open(name, encoding="utf-8") as file:
+                      job = json.load(file)
+                  if job.get("status") != "pending":
+                      continue
+                  due = datetime.fromisoformat(job["publishAt"].replace("Z", "+00:00"))
+                  if due <= limit:
+                      print("Fällig:", name)
+                      sys.exit(0)
+              except (OSError, ValueError, KeyError, TypeError):
+                  print("Nicht lesbar:", name)
+          sys.exit(1)
+          PY
+          then
+            gh workflow run publish.yml --ref main
+          else
+            echo "Nichts fällig."
+          fi
+
+      - name: Nächsten Takt starten
+        if: always()
+        run: |
+          # Sicherheitsbremse: Mindestens 4 Minuten Abstand, auch wenn die Wartezeit fehlt.
+          created=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+          age=$(( $(date +%s) - $(date -d "$created" +%s) ))
+          if [ "$age" -lt 240 ]; then sleep $(( 240 - age )); fi
+          gh workflow run takt.yml --ref main
